@@ -1,0 +1,5 @@
+v1base [] TOTAL=1867.268983 invalid=0 maxtime=4.46s
+e_DT0M2.0 [-DT0M=2.0] TOTAL=1865.902810 invalid=0 maxtime=4.46s
+e_DT0M0.1 [-DT0M=0.1] TOTAL=1850.585528 invalid=0 maxtime=4.46s
+e_DT1M0.005 [-DT1M=0.005] TOTAL=1868.316837 invalid=0 maxtime=4.46s
+e_DT1M0.00005 [-DT1M=0.00005] TOTAL=1864.999290 invalid=0 maxtime=4.46s

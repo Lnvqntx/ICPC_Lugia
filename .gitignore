@@ -1,4 +1,4 @@
-tests/
+tests
 out/
 bin/
 local_scorer

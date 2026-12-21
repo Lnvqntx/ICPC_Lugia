@@ -5,7 +5,22 @@
 using namespace std;
 typedef long long ll;
 
-static const double TIME_LIMIT = 4.5;  // seconds of total wall time
+#ifndef TL
+#define TL 4.5
+#endif
+#ifndef T0M
+#define T0M 0.5
+#endif
+#ifndef T1M
+#define T1M 0.0005
+#endif
+#ifndef PINS
+#define PINS 50
+#endif
+#ifndef WIN
+#define WIN 8
+#endif
+static const double TIME_LIMIT = TL;  // seconds of total wall time
 static chrono::steady_clock::time_point T_START;
 static inline double elapsed() {
     return chrono::duration<double>(chrono::steady_clock::now() - T_START).count();
@@ -164,7 +179,7 @@ int main() {
         return c ? s / c : 1e-4;
     };
     double avgD = sampleTemp();
-    const double T0 = avgD * 0.5, T1 = avgD * 0.0005;
+    const double T0 = avgD * T0M, T1 = avgD * T1M;
     const double tEnd = TIME_LIMIT - 0.05;
     double tStart = elapsed();
     double temp = T0;
@@ -183,12 +198,12 @@ int main() {
         int x = ord[a];
         // choose a target position within x's feasible range
         int lo = max(Lw[x], 1), hi = min(Rw[x], N);
-        if (mv < 50) {
+        if (mv < PINS) {
             // ----- insert x from a to b -----
             int pl = max(lo, maxPredPos(x) + 1), ph = min(hi, minSuccPos(x) - 1);
             if (ph <= pl) continue;
             int b;
-            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
+            if (rndInt(2)) { int w = 1 + rndInt(WIN); b = a + (rndInt(2) ? w : -w); }
             else b = pl + rndInt(ph - pl + 1);
             if (b < pl || b > ph || b == a) continue;
             double dG = 0, dE = 0; ll dC;
@@ -221,7 +236,7 @@ int main() {
         } else {
             // ----- swap positions a and b -----
             int b;
-            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
+            if (rndInt(2)) { int w = 1 + rndInt(WIN); b = a + (rndInt(2) ? w : -w); }
             else b = lo + rndInt(hi - lo + 1);
             if (b < 1 || b > N || b == a) continue;
             int i = min(a, b), j = max(a, b);
