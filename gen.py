@@ -52,6 +52,16 @@ def main():
             if i != j:
                 S[i][j] = round(random.uniform(60, 100), 1)
 
+    if fam.startswith("needle"):
+        # hidden feasible path P carries high gain / low risk; everything else is worse
+        for i in range(1, n + 1):
+            for j in range(1, n + 1):
+                if i != j:
+                    S[i][j] = round(random.uniform(0, 40), 1)
+                    R[i][j] = round(random.uniform(0.3, 1.0), 3)
+        for k in range(n - 1):
+            S[P[k]][P[k + 1]] = round(random.uniform(90, 100), 1)
+            R[P[k]][P[k + 1]] = round(random.uniform(0, 0.05), 3)
     # precedence edges consistent with P
     posP = {a: k for k, a in enumerate(P)}
     target_m = {"dense": 5000, "free": random.randint(0, 5), "tight": random.randint(0, n)}.get(
@@ -82,6 +92,8 @@ def main():
         lr.append((l, r))
 
     base = cost_of(P, L0, O, pin, pout)
+    if fam == "needle_free":
+        edges = []; lr = [(1, n)] * n
     if fam == "tight":
         B = int(base * random.uniform(1.0, 1.05))
     elif fam == "loose" or fam == "free":

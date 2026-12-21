@@ -3,3 +3,7 @@ e_DT0M2.0 [-DT0M=2.0] TOTAL=1865.902810 invalid=0 maxtime=4.46s
 e_DT0M0.1 [-DT0M=0.1] TOTAL=1850.585528 invalid=0 maxtime=4.46s
 e_DT1M0.005 [-DT1M=0.005] TOTAL=1868.316837 invalid=0 maxtime=4.46s
 e_DT1M0.00005 [-DT1M=0.00005] TOTAL=1864.999290 invalid=0 maxtime=4.46s
+e_blk_3535 [-DPINS=35 -DPBLK=35] TOTAL=1867.154715 invalid=0 maxtime=4.46s
+e_blk_2550 [-DPINS=25 -DPBLK=50] TOTAL=1867.004635 invalid=0 maxtime=4.46s
+v1_48 [] TOTAL=2110.880142 invalid=0 maxtime=4.46s
+s2_a [] TOTAL=2120.889287 invalid=0 maxtime=4.46s

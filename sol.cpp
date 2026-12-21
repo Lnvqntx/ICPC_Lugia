@@ -17,6 +17,15 @@ typedef long long ll;
 #ifndef PINS
 #define PINS 50
 #endif
+#ifndef PBLK
+#define PBLK 0
+#endif
+#ifndef BLX
+#define BLX 4
+#endif
+#ifndef BLY
+#define BLY 20
+#endif
 #ifndef WIN
 #define WIN 8
 #endif
@@ -179,6 +188,7 @@ int main() {
         return c ? s / c : 1e-4;
     };
     double avgD = sampleTemp();
+    fprintf(stderr, "init_over_budget=%d avgD=%.3g initCost/B=%.4f\n", (int)(curCost > B), avgD, (double)curCost / B);
     const double T0 = avgD * T0M, T1 = avgD * T1M;
     const double tEnd = TIME_LIMIT - 0.05;
     double tStart = elapsed();
@@ -198,6 +208,38 @@ int main() {
         int x = ord[a];
         // choose a target position within x's feasible range
         int lo = max(Lw[x], 1), hi = min(Rw[x], N);
+        if (mv >= PINS && mv < PINS + PBLK) {
+            // ----- block swap: X=[a..m], Y=[m+1..b] -> Y X -----
+            int lx = 1 + rndInt(BLX);
+            int ly = (rndInt(8) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
+            int m = a + lx - 1, b = m + ly;
+            if (b > N) continue;
+            bool ok = true;
+            for (int p = a; p <= m && ok; p++) {
+                int ag = ord[p];
+                if (p + ly > Rw[ag]) { ok = false; break; }
+                for (int v : succs[ag]) { int pv = pos[v]; if (pv > m && pv <= b) { ok = false; break; } }
+            }
+            if (!ok) continue;
+            for (int p = m + 1; p <= b; p++) if (p - lx < Lw[ord[p]]) { ok = false; break; }
+            if (!ok) continue;
+            double dG = 0, dE = 0;
+            auto E2 = [&](int u, int v, double sgn) { if (u && v) { dG += sgn * Sg(u, v); dE += sgn * Rk(u, v); } };
+            int pa = a > 1 ? ord[a - 1] : 0, x1 = ord[a], xm = ord[m], y1 = ord[m + 1], yb = ord[b], nb = b < N ? ord[b + 1] : 0;
+            E2(pa, x1, -1); E2(xm, y1, -1); E2(yb, nb, -1);
+            E2(pa, y1, +1); E2(yb, x1, +1); E2(xm, nb, +1);
+            ll sOX = T[m + 1] - T[a], sOY = T[b + 1] - T[m + 1], sPX = PP[m] - PP[a - 1], sPY = PP[b] - PP[m];
+            ll dC = sOY * sPX - sOX * sPY;
+            double nF = objective(curG + dG, curE + dE, curCost + dC);
+            double diff = nF - curF;
+            if (diff >= 0 || rnd01() < exp(diff / temp)) {
+                rotate(ord.begin() + a, ord.begin() + m + 1, ord.begin() + b + 1);
+                rebuild(a, b);
+                curG += dG; curE += dE; curCost += dC; curF = nF;
+                if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; }
+            }
+            continue;
+        }
         if (mv < PINS) {
             // ----- insert x from a to b -----
             int pl = max(lo, maxPredPos(x) + 1), ph = min(hi, minSuccPos(x) - 1);
