@@ -7,3 +7,9 @@ e_blk_3535 [-DPINS=35 -DPBLK=35] TOTAL=1867.154715 invalid=0 maxtime=4.46s
 e_blk_2550 [-DPINS=25 -DPBLK=50] TOTAL=1867.004635 invalid=0 maxtime=4.46s
 v1_48 [] TOTAL=2110.880142 invalid=0 maxtime=4.46s
 s2_a [] TOTAL=2120.889287 invalid=0 maxtime=4.46s
+s2_DPTGT_50DPINS_15DPBLK_20 [-DPTGT=50 -DPINS=15 -DPBLK=20] TOTAL=2122.273788 invalid=0 maxtime=4.46s
+s2_DKCAND_4 [-DKCAND=4] TOTAL=2120.260813 invalid=0 maxtime=4.46s
+s2_DKCAND_16 [-DKCAND=16] TOTAL=2120.444454 invalid=0 maxtime=4.46s
+s2_DPTGT_15DPINS_30DPBLK_30 [-DPTGT=15 -DPINS=30 -DPBLK=30] TOTAL=2119.587995 invalid=0 maxtime=4.46s
+s3_a [] TOTAL=2124.058070 invalid=0 maxtime=4.46s
+s3_t01 [-DT0M=0.1] TOTAL=2109.035872 invalid=0 maxtime=4.46s
