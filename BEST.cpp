@@ -12,7 +12,7 @@ typedef long long ll;
 #define T0M 0.5
 #endif
 #ifndef T1M
-#define T1M 0.0005
+#define T1M 0.007
 #endif
 #ifndef PINS
 #define PINS 15
@@ -49,6 +49,12 @@ typedef long long ll;
 #endif
 #ifndef NOISEA
 #define NOISEA 0.0005
+#endif
+#ifndef QSTART
+#define QSTART 1.01
+#endif
+#ifndef QTEMP
+#define QTEMP 0.05
 #endif
 #ifndef WIN
 #define WIN 8
@@ -101,12 +107,13 @@ static inline double rnd01() { return (rnd() >> 11) * (1.0 / 9007199254740992.0)
 // ---------- problem data ----------
 int N; ll L0, B;
 vector<double> Qv; vector<ll> O, PIN, POUT;
-vector<double> S, R;  // (N+1)*(N+1), row-major
+struct SR { float s, r; };
+vector<SR> W;  // (N+1)*(N+1), row-major, interleaved gain/risk
 vector<vector<int>> preds, succs;
 vector<int> Lw, Rw;   // propagated windows
 double Qsum;
-static inline double Sg(int i, int j) { return S[(size_t)i * (N + 1) + j]; }
-static inline double Rk(int i, int j) { return R[(size_t)i * (N + 1) + j]; }
+static inline double Sg(int i, int j) { return W[(size_t)i * (N + 1) + j].s; }
+static inline double Rk(int i, int j) { return W[(size_t)i * (N + 1) + j].r; }
 
 // ---------- state ----------
 vector<int> ord, pos;  // ord[1..N], pos[agent]
@@ -147,9 +154,9 @@ int main() {
     Qv.assign(N + 1, 0); O.assign(N + 1, 0); PIN.assign(N + 1, 0); POUT.assign(N + 1, 0);
     Qsum = 0;
     for (int i = 1; i <= N; i++) { Qv[i] = readReal(); O[i] = readInt(); PIN[i] = readInt(); POUT[i] = readInt(); Qsum += Qv[i]; }
-    S.assign((size_t)(N + 1) * (N + 1), 0); R.assign((size_t)(N + 1) * (N + 1), 0);
-    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) S[(size_t)i * (N + 1) + j] = readReal();
-    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) R[(size_t)i * (N + 1) + j] = readReal();
+    W.assign((size_t)(N + 1) * (N + 1), SR{0, 0});
+    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) W[(size_t)i * (N + 1) + j].s = (float)readReal();
+    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) W[(size_t)i * (N + 1) + j].r = (float)readReal();
     int M = (int)readInt();
     preds.assign(N + 1, {}); succs.assign(N + 1, {});
     vector<int> indeg(N + 1, 0);
@@ -295,13 +302,14 @@ int main() {
     double tStart = elapsed();
     double temp = T0;
     long long iter = 0;
+    bool quenched = false;
 
 
     // ---------- move primitives (return true if accepted) ----------
     auto accept = [&](double nF) { double diff = nF - curF; return diff >= 0 || rnd01() < exp(diff / temp); };
     auto afterAccept = [&]() { if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; } };
     double dG, dE;
-    auto E2 = [&](int u, int v, double sgn) { if (u && v) { dG += sgn * Sg(u, v); dE += sgn * Rk(u, v); } };
+    auto E2 = [&](int u, int v, double sgn) { if (u && v) { const SR& w = W[(size_t)u * (N + 1) + v]; dG += sgn * w.s; dE += sgn * w.r; } };
     // move agent at position a to position b
     auto tryInsert = [&](int a, int b) -> bool {
         if (b < 1 || b > N || a == b) return false;
@@ -402,7 +410,14 @@ int main() {
             double t = elapsed();
             if (t > tEnd) break;
             double pr = (t - tStart) / (tEnd - tStart);
-            temp = T0 * pow(T1 / T0, pr);
+            if (pr < QSTART) temp = T0 * pow(T1 / T0, pr / QSTART);
+            else {
+                if (!quenched) {
+                    quenched = true;
+                    if (bestF > -1e17) { ord = bestOrd; fullEval(); curF = objective(curG, curE, curCost); }
+                }
+                temp = T1 * QTEMP;
+            }
         }
         iter++;
         int mv = rndInt(100);
