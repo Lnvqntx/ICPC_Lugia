@@ -38,6 +38,12 @@ typedef long long ll;
 #ifndef GREEDY_REPS
 #define GREEDY_REPS 3
 #endif
+#ifndef TGTR
+#define TGTR 4
+#endif
+#ifndef BLT
+#define BLT 6
+#endif
 #ifndef WIN
 #define WIN 8
 #endif
@@ -78,7 +84,10 @@ static inline double readReal() {
 }
 
 // ---------- rng ----------
-static uint64_t rs = 88172645463325252ULL;
+#ifndef SEED
+#define SEED 88172645463325252ULL
+#endif
+static uint64_t rs = SEED;
 static inline uint64_t rnd() { rs ^= rs << 7; rs ^= rs >> 9; return rs; }
 static inline int rndInt(int n) { return (int)(rnd() % (uint64_t)n); }
 static inline double rnd01() { return (rnd() >> 11) * (1.0 / 9007199254740992.0); }
@@ -396,15 +405,26 @@ int main() {
             int y = (rndInt(2) ? candS[x][rndInt(K)] : -candP[x][rndInt(K)]);
             if (y > 0) {  // y after x
                 int py = pos[y];
-                int r = rndInt(3);
+                int r = rndInt(TGTR);
                 if (r == 0) { if (py > a) tryInsert(py, a + 1); else tryInsert(py, a); }
                 else if (r == 1) { if (a < py) tryInsert(a, py - 1); else tryInsert(a, py); }
-                else { if (a + 1 <= N && py != a + 1) trySwap(py, a + 1); }
+                else if (r == 2) { if (a + 1 <= N && py != a + 1) trySwap(py, a + 1); }
+                else {  // move segment starting at y (length L) to right after x
+                    int L = 1 + rndInt(BLT);
+                    if (py > a + 1) tryBlock(a + 1, py - 1, min(N, py + L - 1));
+                    else if (py + L - 1 < a) tryBlock(py, py + L - 1, a);
+                }
             } else {      // y before x
                 y = -y; int py = pos[y];
-                int r = rndInt(2);
+                int r = rndInt(TGTR - 1);
                 if (r == 0) { if (py > a) tryInsert(py, a); else tryInsert(py, a - 1); }
-                else { if (a < py) tryInsert(a, py); else tryInsert(a, py + 1); }
+                else if (r == 1) { if (a < py) tryInsert(a, py); else tryInsert(a, py + 1); }
+                else {  // move segment starting at x (length L) to right before y
+                    int L = 1 + rndInt(BLT);
+                    int e = min(N, a + L - 1);
+                    if (py > e) tryBlock(a, e, py - 1);
+                    else if (py < a) tryBlock(py, a - 1, e);
+                }
             }
         } else if (mv < PTGT + PBLK) {
             int lx = 1 + rndInt(BLX);

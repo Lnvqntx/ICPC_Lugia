@@ -13,6 +13,11 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 | v2 (sol2) | 2122.27 (48) | 0 | + targeted candidate-list moves (best successor/predecessor), block swaps |
 | v2 (sol3) | 2124.06 (48) | 0 | + greedy path construction with EDF feasibility look-ahead |
 
+| v3 (sol4) | 2126.86 avg of 2 seeds (48) | 0 | + targeted segment moves. At 4.3s: v3 2126.64 vs v2 2124.00 (2-seed avg) |
+
+Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
+Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
+
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v2** (`submit/v2_submit.cpp`, TL 4.3s; +13 vs v1 locally) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v3** (`submit/v3_submit.cpp`, TL 4.3s; about +15.8 vs v1 locally on 48 tests) (submit only if a newer BEST beats the last submitted one)
