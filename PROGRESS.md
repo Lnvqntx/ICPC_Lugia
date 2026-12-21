@@ -20,9 +20,11 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 | v5 (sol6) | 2126.15 avg2 at 4.3s | 0 | Interleaved float gain/risk matrix: +25% iterations on unconstrained tests; score equal to v4 within noise. |
 | v6 (sol7) | **2128.24 avg2 at 4.3s** | 0 | sol6 + tuned end temperature (T1M 0.0005 -> 0.007). +1.9 vs v4 at 4.3s. Final quench phase tested: worse (-1.3), left off. Hidden-path tests: still exact (237.67 vs hidden 237.66). |
 
+| v7 (sol7 retuned) | **2129.25 avg of 3 seeds at 4.3s** | 0 | Start temperature 0.5 -> 0.25, end 0.007 -> 0.008. Beats v6 on all 3 seeds (v6 avg3 2128.32). |
+
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v6** (`submit/v6_submit.cpp`, TL 4.3s; about +17.4 vs v1 on the main suite, and exact on hidden-path tests) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v7** (`submit/v7_submit.cpp`, TL 4.3s; about +18.4 vs v1 on the main suite, and exact on hidden-path tests) (submit only if a newer BEST beats the last submitted one)

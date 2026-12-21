@@ -9,10 +9,10 @@ typedef long long ll;
 #define TL 4.5
 #endif
 #ifndef T0M
-#define T0M 0.5
+#define T0M 0.25
 #endif
 #ifndef T1M
-#define T1M 0.007
+#define T1M 0.008
 #endif
 #ifndef PINS
 #define PINS 15
