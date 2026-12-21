@@ -3,3 +3,4 @@ out/
 bin/
 local_scorer
 *.out
+tests_fresh/*.out

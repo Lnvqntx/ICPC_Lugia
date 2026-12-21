@@ -22,9 +22,17 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 
 | v7 (sol7 retuned) | **2129.25 avg of 3 seeds at 4.3s** | 0 | Start temperature 0.5 -> 0.25, end 0.007 -> 0.008. Beats v6 on all 3 seeds (v6 avg3 2128.32). |
 
+**Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
+Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase — all within noise or worse.
+
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
 **BEST.cpp = v7** (`submit/v7_submit.cpp`, TL 4.3s; about +18.4 vs v1 on the main suite, and exact on hidden-path tests) (submit only if a newer BEST beats the last submitted one)
+
+## Morning: how to submit
+1. Open `submit/v7_submit.cpp` (same as `BEST.cpp`).
+2. Codeforces -> Problem A -> Language **GNU G++20 13.2 (64 bit, winlibs)** -> choose the file -> Submit.
+3. It replaces v1 (867.097) only if its result is positive, which it always should be. Compare its preliminary score with 867.097.
