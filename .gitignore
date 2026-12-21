@@ -1,0 +1,5 @@
+tests/
+out/
+bin/
+local_scorer
+*.out

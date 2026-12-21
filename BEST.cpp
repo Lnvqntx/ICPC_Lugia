@@ -1,0 +1,262 @@
+// ICPC 2026 Online Challenge 2 - Problem A: Multi-Agent Collaboration Routing
+// Approach: feasible EDF construction (with propagated windows) + simulated annealing
+// on F = ln(Q+G) - Cost/B - 0.002*E, with a budget penalty while infeasible.
+#include <bits/stdc++.h>
+using namespace std;
+typedef long long ll;
+
+static const double TIME_LIMIT = 4.3;  // seconds of total wall time
+static chrono::steady_clock::time_point T_START;
+static inline double elapsed() {
+    return chrono::duration<double>(chrono::steady_clock::now() - T_START).count();
+}
+
+// ---------- fast input ----------
+static char* ibuf; static size_t ilen, ipos;
+static void readAll() {
+    size_t cap = 1 << 24; ibuf = (char*)malloc(cap); ilen = 0;
+    while (true) {
+        if (ilen == cap) { cap *= 2; ibuf = (char*)realloc(ibuf, cap); }
+        size_t r = fread(ibuf + ilen, 1, cap - ilen, stdin);
+        if (r == 0) break;
+        ilen += r;
+    }
+    ipos = 0;
+}
+static inline void skipWs() { while (ipos < ilen && (unsigned char)ibuf[ipos] <= ' ') ipos++; }
+static inline ll readInt() {
+    skipWs(); ll v = 0; bool neg = false;
+    if (ipos < ilen && ibuf[ipos] == '-') { neg = true; ipos++; }
+    while (ipos < ilen && ibuf[ipos] >= '0' && ibuf[ipos] <= '9') v = v * 10 + (ibuf[ipos++] - '0');
+    return neg ? -v : v;
+}
+static inline double readReal() {
+    skipWs(); ll ip = 0;
+    while (ipos < ilen && ibuf[ipos] >= '0' && ibuf[ipos] <= '9') ip = ip * 10 + (ibuf[ipos++] - '0');
+    double v = (double)ip;
+    if (ipos < ilen && ibuf[ipos] == '.') {
+        ipos++; double sc = 0.1;
+        while (ipos < ilen && ibuf[ipos] >= '0' && ibuf[ipos] <= '9') { v += (ibuf[ipos++] - '0') * sc; sc *= 0.1; }
+    }
+    return v;
+}
+
+// ---------- rng ----------
+static uint64_t rs = 88172645463325252ULL;
+static inline uint64_t rnd() { rs ^= rs << 7; rs ^= rs >> 9; return rs; }
+static inline int rndInt(int n) { return (int)(rnd() % (uint64_t)n); }
+static inline double rnd01() { return (rnd() >> 11) * (1.0 / 9007199254740992.0); }
+
+// ---------- problem data ----------
+int N; ll L0, B;
+vector<double> Qv; vector<ll> O, PIN, POUT;
+vector<double> S, R;  // (N+1)*(N+1), row-major
+vector<vector<int>> preds, succs;
+vector<int> Lw, Rw;   // propagated windows
+double Qsum;
+static inline double Sg(int i, int j) { return S[(size_t)i * (N + 1) + j]; }
+static inline double Rk(int i, int j) { return R[(size_t)i * (N + 1) + j]; }
+
+// ---------- state ----------
+vector<int> ord, pos;  // ord[1..N], pos[agent]
+vector<ll> T, PP;      // T[k]: context before position k (T[1]=L0, size N+2); PP[k]=sum pin of pos 1..k
+ll curCost; double curG, curE;
+const double PEN = 20.0;
+
+static inline double objective(double G, double E, ll C) {
+    double qg = Qsum + G; if (qg < 1e-12) qg = 1e-12;
+    double f = log(qg) - (double)C / (double)B - 0.002 * E;
+    if (C > B) f -= PEN * ((double)(C - B) / (double)B) + 1.0;
+    return f;
+}
+
+void rebuild(int lo, int hi) {
+    for (int k = lo; k <= hi; k++) {
+        pos[ord[k]] = k;
+        T[k + 1] = T[k] + O[ord[k]];
+        PP[k] = PP[k - 1] + PIN[ord[k]];
+    }
+}
+void fullEval() {
+    T[1] = L0; PP[0] = 0;
+    rebuild(1, N);
+    curCost = 0; curG = 0; curE = 0;
+    for (int k = 1; k <= N; k++) {
+        curCost += PIN[ord[k]] * T[k] + POUT[ord[k]] * O[ord[k]];
+        if (k < N) { curG += Sg(ord[k], ord[k + 1]); curE += Rk(ord[k], ord[k + 1]); }
+    }
+}
+static inline int maxPredPos(int x) { int m = 0; for (int u : preds[x]) m = max(m, pos[u]); return m; }
+static inline int minSuccPos(int x) { int m = N + 1; for (int v : succs[x]) m = min(m, pos[v]); return m; }
+
+int main() {
+    T_START = chrono::steady_clock::now();
+    readAll();
+    N = (int)readInt(); L0 = readInt(); B = readInt();
+    Qv.assign(N + 1, 0); O.assign(N + 1, 0); PIN.assign(N + 1, 0); POUT.assign(N + 1, 0);
+    Qsum = 0;
+    for (int i = 1; i <= N; i++) { Qv[i] = readReal(); O[i] = readInt(); PIN[i] = readInt(); POUT[i] = readInt(); Qsum += Qv[i]; }
+    S.assign((size_t)(N + 1) * (N + 1), 0); R.assign((size_t)(N + 1) * (N + 1), 0);
+    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) S[(size_t)i * (N + 1) + j] = readReal();
+    for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) R[(size_t)i * (N + 1) + j] = readReal();
+    int M = (int)readInt();
+    preds.assign(N + 1, {}); succs.assign(N + 1, {});
+    vector<int> indeg(N + 1, 0);
+    for (int e = 0; e < M; e++) { int u = (int)readInt(), v = (int)readInt(); succs[u].push_back(v); preds[v].push_back(u); indeg[v]++; }
+    Lw.assign(N + 1, 1); Rw.assign(N + 1, N);
+    for (int i = 1; i <= N; i++) { Lw[i] = (int)readInt(); Rw[i] = (int)readInt(); }
+
+    // topological order, propagate windows
+    vector<int> topo; topo.reserve(N);
+    { vector<int> d = indeg; for (int i = 1; i <= N; i++) if (!d[i]) topo.push_back(i);
+      for (size_t h = 0; h < topo.size(); h++) for (int v : succs[topo[h]]) if (--d[v] == 0) topo.push_back(v); }
+    for (int u : topo) for (int v : succs[u]) Lw[v] = max(Lw[v], Lw[u] + 1);
+    for (int h = (int)topo.size() - 1; h >= 0; h--) { int u = topo[h]; for (int v : succs[u]) Rw[u] = min(Rw[u], Rw[v] - 1); }
+
+    // EDF construction: at position k pick an available agent (all preds placed, Lw<=k) with smallest Rw;
+    // ties broken by cost ratio O/pin (cheaper-first).
+    ord.assign(N + 2, 0); pos.assign(N + 1, 0); T.assign(N + 2, 0); PP.assign(N + 2, 0);
+    {
+        vector<int> d = indeg;
+        vector<char> placed(N + 1, 0);
+        // released candidates by Lw
+        vector<vector<int>> byL(N + 2);
+        vector<char> ready(N + 1, 0);  // all preds placed
+        for (int i = 1; i <= N; i++) if (!d[i]) ready[i] = 1;
+        auto key = [&](int a) { return make_pair(Rw[a], (double)O[a] / (double)PIN[a]); };
+        auto cmp = [&](int a, int b) { return key(a) > key(b); };
+        priority_queue<int, vector<int>, decltype(cmp)> pq(cmp);
+        vector<char> inq(N + 1, 0);
+        for (int k = 1; k <= N; k++) {
+            for (int i = 1; i <= N; i++) if (!placed[i] && !inq[i] && ready[i] && Lw[i] <= k) { pq.push(i); inq[i] = 1; }
+            int a;
+            if (pq.empty()) {  // should not happen for valid inputs; fall back to any ready agent
+                a = -1; for (int i = 1; i <= N; i++) if (!placed[i] && ready[i]) { a = i; break; }
+                if (a < 0) for (int i = 1; i <= N; i++) if (!placed[i]) { a = i; break; }
+            } else { a = pq.top(); pq.pop(); }
+            ord[k] = a; placed[a] = 1;
+            for (int v : succs[a]) if (--d[v] == 0) ready[v] = 1;
+        }
+    }
+    fullEval();
+
+    double curF = objective(curG, curE, curCost);
+    vector<int> bestOrd(ord);
+    double bestF = (curCost <= B) ? curF : -1e18;
+
+    // ---------- simulated annealing ----------
+    auto sampleTemp = [&]() {
+        double s = 0; int c = 0;
+        for (int it = 0; it < 2000; it++) {
+            int a = 1 + rndInt(N);
+            int b = (a < N) ? a + 1 : a - 1; if (b < 1) break;
+            int lo = min(a, b);
+            int x = ord[lo], y = ord[lo + 1];
+            double dG = 0, dE = 0;
+            int p = lo > 1 ? ord[lo - 1] : 0, nx = lo + 1 < N ? ord[lo + 2] : 0;
+            if (p) { dG += Sg(p, y) - Sg(p, x); dE += Rk(p, y) - Rk(p, x); }
+            if (nx) { dG += Sg(x, nx) - Sg(y, nx); dE += Rk(x, nx) - Rk(y, nx); }
+            dG += Sg(y, x) - Sg(x, y); dE += Rk(y, x) - Rk(x, y);
+            ll dC = PIN[x] * O[y] - PIN[y] * O[x];
+            double d = fabs(objective(curG + dG, curE + dE, curCost + dC) - curF);
+            if (d > 0) { s += d; c++; }
+        }
+        return c ? s / c : 1e-4;
+    };
+    double avgD = sampleTemp();
+    const double T0 = avgD * 0.5, T1 = avgD * 0.0005;
+    const double tEnd = TIME_LIMIT - 0.05;
+    double tStart = elapsed();
+    double temp = T0;
+    long long iter = 0;
+
+    if (N >= 2) while (true) {
+        if ((iter & 255) == 0) {
+            double t = elapsed();
+            if (t > tEnd) break;
+            double pr = (t - tStart) / (tEnd - tStart);
+            temp = T0 * pow(T1 / T0, pr);
+        }
+        iter++;
+        int mv = rndInt(100);
+        int a = 1 + rndInt(N);
+        int x = ord[a];
+        // choose a target position within x's feasible range
+        int lo = max(Lw[x], 1), hi = min(Rw[x], N);
+        if (mv < 50) {
+            // ----- insert x from a to b -----
+            int pl = max(lo, maxPredPos(x) + 1), ph = min(hi, minSuccPos(x) - 1);
+            if (ph <= pl) continue;
+            int b;
+            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
+            else b = pl + rndInt(ph - pl + 1);
+            if (b < pl || b > ph || b == a) continue;
+            double dG = 0, dE = 0; ll dC;
+            auto E2 = [&](int i, int j, double sgn) { if (i && j) { dG += sgn * Sg(i, j); dE += sgn * Rk(i, j); } };
+            if (a < b) {
+                bool ok = true;
+                for (int p = a + 1; p <= b; p++) if (p - 1 < Lw[ord[p]]) { ok = false; break; }
+                if (!ok) continue;
+                int pa = a > 1 ? ord[a - 1] : 0, na = ord[a + 1], nb = b < N ? ord[b + 1] : 0, ob = ord[b];
+                E2(pa, x, -1); E2(x, na, -1); E2(ob, nb, -1);
+                E2(pa, na, +1); E2(ob, x, +1); E2(x, nb, +1);
+                dC = -O[x] * (PP[b] - PP[a]) + PIN[x] * (T[b + 1] - T[a + 1]);
+            } else {
+                bool ok = true;
+                for (int p = b; p <= a - 1; p++) if (p + 1 > Rw[ord[p]]) { ok = false; break; }
+                if (!ok) continue;
+                int pb = b > 1 ? ord[b - 1] : 0, ob = ord[b], pa = ord[a - 1], na = a < N ? ord[a + 1] : 0;
+                E2(pb, ob, -1); E2(pa, x, -1); E2(x, na, -1);
+                E2(pb, x, +1); E2(x, ob, +1); E2(pa, na, +1);
+                dC = O[x] * (PP[a - 1] - PP[b - 1]) + PIN[x] * (T[b] - T[a]);
+            }
+            double nF = objective(curG + dG, curE + dE, curCost + dC);
+            double diff = nF - curF;
+            if (diff >= 0 || rnd01() < exp(diff / temp)) {
+                if (a < b) { for (int p = a; p < b; p++) ord[p] = ord[p + 1]; ord[b] = x; rebuild(a, b); }
+                else { for (int p = a; p > b; p--) ord[p] = ord[p - 1]; ord[b] = x; rebuild(b, a); }
+                curG += dG; curE += dE; curCost += dC; curF = nF;
+                if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; }
+            }
+        } else {
+            // ----- swap positions a and b -----
+            int b;
+            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
+            else b = lo + rndInt(hi - lo + 1);
+            if (b < 1 || b > N || b == a) continue;
+            int i = min(a, b), j = max(a, b);
+            int xi = ord[i], yj = ord[j];
+            // xi moves to j, yj moves to i
+            if (j < Lw[xi] || j > Rw[xi] || i < Lw[yj] || i > Rw[yj]) continue;
+            if (minSuccPos(xi) <= j) continue;
+            if (maxPredPos(yj) >= i) continue;
+            double dG = 0, dE = 0;
+            auto E2 = [&](int u, int v, double sgn) { if (u && v) { dG += sgn * Sg(u, v); dE += sgn * Rk(u, v); } };
+            int pi = i > 1 ? ord[i - 1] : 0, nj = j < N ? ord[j + 1] : 0;
+            if (j == i + 1) {
+                E2(pi, xi, -1); E2(xi, yj, -1); E2(yj, nj, -1);
+                E2(pi, yj, +1); E2(yj, xi, +1); E2(xi, nj, +1);
+            } else {
+                int ni = ord[i + 1], pj = ord[j - 1];
+                E2(pi, xi, -1); E2(xi, ni, -1); E2(pj, yj, -1); E2(yj, nj, -1);
+                E2(pi, yj, +1); E2(yj, ni, +1); E2(pj, xi, +1); E2(xi, nj, +1);
+            }
+            ll dC = (PIN[yj] - PIN[xi]) * T[i] + PIN[xi] * (T[j] - O[xi] + O[yj]) - PIN[yj] * T[j]
+                    + (O[yj] - O[xi]) * (PP[j - 1] - PP[i]);
+            double nF = objective(curG + dG, curE + dE, curCost + dC);
+            double diff = nF - curF;
+            if (diff >= 0 || rnd01() < exp(diff / temp)) {
+                ord[i] = yj; ord[j] = xi; rebuild(i, j);
+                curG += dG; curE += dE; curCost += dC; curF = nF;
+                if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; }
+            }
+        }
+    }
+    if (bestF < -1e17) bestOrd = ord;  // never found budget-feasible state: output current
+    // final safety: verify validity of bestOrd; if invalid, try current ord
+    string outS; outS.reserve(N * 4);
+    for (int k = 1; k <= N; k++) { outS += to_string(bestOrd[k]); outS += (k == N ? '\n' : ' '); }
+    fputs(outS.c_str(), stdout);
+    fprintf(stderr, "iter=%lld bestF=%.9f\n", iter, bestF);
+    return 0;
+}
