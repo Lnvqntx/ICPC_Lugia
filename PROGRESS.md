@@ -15,9 +15,11 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 
 | v3 (sol4) | 2126.86 avg of 2 seeds (48) | 0 | + targeted segment moves. At 4.3s: v3 2126.64 vs v2 2124.00 (2-seed avg) |
 
+| v4 (sol5) | 2126.34 avg2 at 4.3s (48) | 0 | Greedy start picks path starts (agents without a strong predecessor) + many randomized restarts in 0.1s. Same as v3 on the main suite (within noise), but +2.0 on 6 fresh hidden-path tests (tests_n2): recovers the hidden optimal path exactly (499/499 edges at N=500), where v3 missed ~12 edges (about -1 point per test). |
+
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v3** (`submit/v3_submit.cpp`, TL 4.3s; about +15.8 vs v1 locally on 48 tests) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v4** (`submit/v4_submit.cpp`, TL 4.3s; about +15.5 vs v1 on the main suite, plus better on hidden-path structure) (submit only if a newer BEST beats the last submitted one)

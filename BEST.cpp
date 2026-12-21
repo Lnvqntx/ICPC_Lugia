@@ -36,13 +36,19 @@ typedef long long ll;
 #define GREEDY 1
 #endif
 #ifndef GREEDY_REPS
-#define GREEDY_REPS 3
+#define GREEDY_REPS 1000
 #endif
 #ifndef TGTR
 #define TGTR 4
 #endif
 #ifndef BLT
 #define BLT 6
+#endif
+#ifndef GREEDY_T
+#define GREEDY_T 0.1
+#endif
+#ifndef NOISEA
+#define NOISEA 0.0005
 #endif
 #ifndef WIN
 #define WIN 8
@@ -207,6 +213,8 @@ int main() {
             }
             return true;
         };
+        vector<double> bestIn(N + 1, -1e18);
+        for (int i = 1; i <= N; i++) for (int j = 1; j <= N; j++) if (j != i) bestIn[i] = max(bestIn[i], edgeVal(j, i));
         auto build = [&](double noise, vector<int>& res) -> bool {
             for (int i = 1; i <= N; i++) { dS[i] = indeg[i]; placedS[i] = 0; }
             res.assign(N + 2, 0);
@@ -216,7 +224,7 @@ int main() {
                 cand.clear();
                 int edfPick = -1, edfR = INT_MAX;
                 for (int i = 1; i <= N; i++) if (!placedS[i] && dS[i] == 0 && Lw[i] <= k) {
-                    double v = (prev ? edgeVal(prev, i) : 0) + noise * rnd01() * 0.01;
+                    double v = (prev ? edgeVal(prev, i) : -bestIn[i]) + noise * rnd01() * NOISEA;
                     cand.push_back({-v, i});
                     if (Rw[i] < edfR) { edfR = Rw[i]; edfPick = i; }
                 }
@@ -241,7 +249,7 @@ int main() {
         vector<int> saveOrd = ord; double saveF = objective(curG, curE, curCost);
         vector<int> res;
         double bestStartF = saveF; vector<int> bestStart = ord;
-        for (int rep = 0; rep < GREEDY_REPS && elapsed() < 0.8; rep++) {
+        for (int rep = 0; rep < GREEDY_REPS && elapsed() < GREEDY_T; rep++) {
             if (!build(rep == 0 ? 0.0 : 1.0, res)) continue;
             ord = res; fullEval();
             // validate windows/precedence of the constructed order
