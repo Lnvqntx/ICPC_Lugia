@@ -5,7 +5,43 @@
 using namespace std;
 typedef long long ll;
 
-static const double TIME_LIMIT = 4.3;  // seconds of total wall time
+#ifndef TL
+#define TL 4.3
+#endif
+#ifndef T0M
+#define T0M 0.5
+#endif
+#ifndef T1M
+#define T1M 0.0005
+#endif
+#ifndef PINS
+#define PINS 15
+#endif
+#ifndef PBLK
+#define PBLK 20
+#endif
+#ifndef BLX
+#define BLX 4
+#endif
+#ifndef BLY
+#define BLY 20
+#endif
+#ifndef PTGT
+#define PTGT 50
+#endif
+#ifndef KCAND
+#define KCAND 8
+#endif
+#ifndef GREEDY
+#define GREEDY 1
+#endif
+#ifndef GREEDY_REPS
+#define GREEDY_REPS 3
+#endif
+#ifndef WIN
+#define WIN 8
+#endif
+static const double TIME_LIMIT = TL;  // seconds of total wall time
 static chrono::steady_clock::time_point T_START;
 static inline double elapsed() {
     return chrono::duration<double>(chrono::steady_clock::now() - T_START).count();
@@ -139,6 +175,78 @@ int main() {
         }
     }
     fullEval();
+#if GREEDY
+    {
+        // ---- greedy construction with EDF feasibility look-ahead ----
+        double scale = Qsum + 50.0 * (N - 1); if (scale < 1) scale = 1;
+        auto edgeVal = [&](int i, int j) { return Sg(i, j) / scale - 0.002 * Rk(i, j); };
+        vector<int> dS(N + 1), d2(N + 1);
+        vector<char> placedS(N + 1), placed2(N + 1);
+        vector<vector<int>> bucket(N + 2);
+        // EDF simulation from position k0 with remaining-indegree d2 and placed2 (modified in place)
+        auto simEDF = [&](int k0) -> bool {
+            for (int k = 0; k <= N + 1; k++) bucket[k].clear();
+            priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> pq;
+            for (int i = 1; i <= N; i++) if (!placed2[i] && d2[i] == 0) { if (Lw[i] <= k0) pq.push({Rw[i], i}); else bucket[Lw[i]].push_back(i); }
+            for (int k = k0; k <= N; k++) {
+                for (int i : bucket[k]) pq.push({Rw[i], i});
+                if (pq.empty()) return false;
+                auto [r, a] = pq.top(); pq.pop();
+                if (r < k) return false;
+                placed2[a] = 1;
+                for (int v : succs[a]) if (--d2[v] == 0) { if (Lw[v] <= k + 1) pq.push({Rw[v], v}); else bucket[Lw[v]].push_back(v); }
+            }
+            return true;
+        };
+        auto build = [&](double noise, vector<int>& res) -> bool {
+            for (int i = 1; i <= N; i++) { dS[i] = indeg[i]; placedS[i] = 0; }
+            res.assign(N + 2, 0);
+            int prev = 0;
+            vector<pair<double,int>> cand;
+            for (int k = 1; k <= N; k++) {
+                cand.clear();
+                int edfPick = -1, edfR = INT_MAX;
+                for (int i = 1; i <= N; i++) if (!placedS[i] && dS[i] == 0 && Lw[i] <= k) {
+                    double v = (prev ? edgeVal(prev, i) : 0) + noise * rnd01() * 0.01;
+                    cand.push_back({-v, i});
+                    if (Rw[i] < edfR) { edfR = Rw[i]; edfPick = i; }
+                }
+                if (edfPick < 0) return false;
+                sort(cand.begin(), cand.end());
+                int chosen = -1;
+                int tries = min((int)cand.size(), 4);
+                for (int t = 0; t < tries && chosen < 0; t++) {
+                    int c = cand[t].second;
+                    if (Rw[c] < k) continue;
+                    d2 = dS; placed2 = placedS; placed2[c] = 1;
+                    for (int v : succs[c]) d2[v]--;
+                    if (simEDF(k + 1)) chosen = c;
+                }
+                if (chosen < 0) chosen = edfPick;
+                res[k] = chosen; placedS[chosen] = 1;
+                for (int v : succs[chosen]) dS[v]--;
+                prev = chosen;
+            }
+            return true;
+        };
+        vector<int> saveOrd = ord; double saveF = objective(curG, curE, curCost);
+        vector<int> res;
+        double bestStartF = saveF; vector<int> bestStart = ord;
+        for (int rep = 0; rep < GREEDY_REPS && elapsed() < 0.8; rep++) {
+            if (!build(rep == 0 ? 0.0 : 1.0, res)) continue;
+            ord = res; fullEval();
+            // validate windows/precedence of the constructed order
+            bool ok = true;
+            for (int k = 1; k <= N && ok; k++) if (k < Lw[ord[k]] || k > Rw[ord[k]]) ok = false;
+            for (int u = 1; u <= N && ok; u++) for (int v : succs[u]) if (pos[u] >= pos[v]) { ok = false; break; }
+            if (!ok) continue;
+            double f = objective(curG, curE, curCost);
+            if (f > bestStartF) { bestStartF = f; bestStart = ord; }
+        }
+        ord = bestStart; fullEval();
+        (void)saveOrd;
+    }
+#endif
 
     double curF = objective(curG, curE, curCost);
     vector<int> bestOrd(ord);
@@ -164,11 +272,113 @@ int main() {
         return c ? s / c : 1e-4;
     };
     double avgD = sampleTemp();
-    const double T0 = avgD * 0.5, T1 = avgD * 0.0005;
+    fprintf(stderr, "init_over_budget=%d avgD=%.3g initCost/B=%.4f\n", (int)(curCost > B), avgD, (double)curCost / B);
+    const double T0 = avgD * T0M, T1 = avgD * T1M;
     const double tEnd = TIME_LIMIT - 0.05;
     double tStart = elapsed();
     double temp = T0;
     long long iter = 0;
+
+
+    // ---------- move primitives (return true if accepted) ----------
+    auto accept = [&](double nF) { double diff = nF - curF; return diff >= 0 || rnd01() < exp(diff / temp); };
+    auto afterAccept = [&]() { if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; } };
+    double dG, dE;
+    auto E2 = [&](int u, int v, double sgn) { if (u && v) { dG += sgn * Sg(u, v); dE += sgn * Rk(u, v); } };
+    // move agent at position a to position b
+    auto tryInsert = [&](int a, int b) -> bool {
+        if (b < 1 || b > N || a == b) return false;
+        int x = ord[a];
+        if (b < Lw[x] || b > Rw[x]) return false;
+        ll dC; dG = 0; dE = 0;
+        if (a < b) {
+            if (minSuccPos(x) <= b) return false;
+            for (int p = a + 1; p <= b; p++) if (p - 1 < Lw[ord[p]]) return false;
+            int pa = a > 1 ? ord[a - 1] : 0, na = ord[a + 1], nb = b < N ? ord[b + 1] : 0, ob = ord[b];
+            E2(pa, x, -1); E2(x, na, -1); E2(ob, nb, -1);
+            E2(pa, na, +1); E2(ob, x, +1); E2(x, nb, +1);
+            dC = -O[x] * (PP[b] - PP[a]) + PIN[x] * (T[b + 1] - T[a + 1]);
+        } else {
+            if (maxPredPos(x) >= b) return false;
+            for (int p = b; p <= a - 1; p++) if (p + 1 > Rw[ord[p]]) return false;
+            int pb = b > 1 ? ord[b - 1] : 0, ob = ord[b], pa = ord[a - 1], na = a < N ? ord[a + 1] : 0;
+            E2(pb, ob, -1); E2(pa, x, -1); E2(x, na, -1);
+            E2(pb, x, +1); E2(x, ob, +1); E2(pa, na, +1);
+            dC = O[x] * (PP[a - 1] - PP[b - 1]) + PIN[x] * (T[b] - T[a]);
+        }
+        double nF = objective(curG + dG, curE + dE, curCost + dC);
+        if (!accept(nF)) return false;
+        if (a < b) { for (int p = a; p < b; p++) ord[p] = ord[p + 1]; ord[b] = x; rebuild(a, b); }
+        else { for (int p = a; p > b; p--) ord[p] = ord[p - 1]; ord[b] = x; rebuild(b, a); }
+        curG += dG; curE += dE; curCost += dC; curF = nF; afterAccept();
+        return true;
+    };
+    auto trySwap = [&](int a, int b) -> bool {
+        if (b < 1 || b > N || a == b) return false;
+        int i = min(a, b), j = max(a, b);
+        int xi = ord[i], yj = ord[j];
+        if (j < Lw[xi] || j > Rw[xi] || i < Lw[yj] || i > Rw[yj]) return false;
+        if (minSuccPos(xi) <= j) return false;
+        if (maxPredPos(yj) >= i) return false;
+        dG = 0; dE = 0;
+        int pi = i > 1 ? ord[i - 1] : 0, nj = j < N ? ord[j + 1] : 0;
+        if (j == i + 1) {
+            E2(pi, xi, -1); E2(xi, yj, -1); E2(yj, nj, -1);
+            E2(pi, yj, +1); E2(yj, xi, +1); E2(xi, nj, +1);
+        } else {
+            int ni = ord[i + 1], pj = ord[j - 1];
+            E2(pi, xi, -1); E2(xi, ni, -1); E2(pj, yj, -1); E2(yj, nj, -1);
+            E2(pi, yj, +1); E2(yj, ni, +1); E2(pj, xi, +1); E2(xi, nj, +1);
+        }
+        ll dC = (PIN[yj] - PIN[xi]) * T[i] + PIN[xi] * (T[j] - O[xi] + O[yj]) - PIN[yj] * T[j]
+                + (O[yj] - O[xi]) * (PP[j - 1] - PP[i]);
+        double nF = objective(curG + dG, curE + dE, curCost + dC);
+        if (!accept(nF)) return false;
+        ord[i] = yj; ord[j] = xi; rebuild(i, j);
+        curG += dG; curE += dE; curCost += dC; curF = nF; afterAccept();
+        return true;
+    };
+    // swap adjacent blocks X=[a..m], Y=[m+1..b] -> Y X
+    auto tryBlock = [&](int a, int m, int b) -> bool {
+        if (a < 1 || b > N || m < a || m >= b) return false;
+        int lx = m - a + 1, ly = b - m;
+        for (int p = a; p <= m; p++) {
+            int ag = ord[p];
+            if (p + ly > Rw[ag]) return false;
+            for (int v : succs[ag]) { int pv = pos[v]; if (pv > m && pv <= b) return false; }
+        }
+        for (int p = m + 1; p <= b; p++) if (p - lx < Lw[ord[p]]) return false;
+        dG = 0; dE = 0;
+        int pa = a > 1 ? ord[a - 1] : 0, x1 = ord[a], xm = ord[m], y1 = ord[m + 1], yb = ord[b], nb = b < N ? ord[b + 1] : 0;
+        E2(pa, x1, -1); E2(xm, y1, -1); E2(yb, nb, -1);
+        E2(pa, y1, +1); E2(yb, x1, +1); E2(xm, nb, +1);
+        ll sOX = T[m + 1] - T[a], sOY = T[b + 1] - T[m + 1], sPX = PP[m] - PP[a - 1], sPY = PP[b] - PP[m];
+        ll dC = sOY * sPX - sOX * sPY;
+        double nF = objective(curG + dG, curE + dE, curCost + dC);
+        if (!accept(nF)) return false;
+        rotate(ord.begin() + a, ord.begin() + m + 1, ord.begin() + b + 1);
+        rebuild(a, b);
+        curG += dG; curE += dE; curCost += dC; curF = nF; afterAccept();
+        return true;
+    };
+
+    // candidate lists: best successors / predecessors by linearized edge value
+    const int K = min(N - 1, KCAND);
+    vector<vector<int>> candS(N + 1), candP(N + 1);
+    {
+        double scale = Qsum + 50.0 * (N - 1); if (scale < 1) scale = 1;
+        vector<pair<double,int>> v; v.reserve(N);
+        for (int i = 1; i <= N; i++) {
+            v.clear();
+            for (int j = 1; j <= N; j++) if (j != i) v.push_back({-(Sg(i, j) / scale - 0.002 * Rk(i, j)), j});
+            partial_sort(v.begin(), v.begin() + K, v.end());
+            for (int k = 0; k < K; k++) candS[i].push_back(v[k].second);
+            v.clear();
+            for (int j = 1; j <= N; j++) if (j != i) v.push_back({-(Sg(j, i) / scale - 0.002 * Rk(j, i)), j});
+            partial_sort(v.begin(), v.begin() + K, v.end());
+            for (int k = 0; k < K; k++) candP[i].push_back(v[k].second);
+        }
+    }
 
     if (N >= 2) while (true) {
         if ((iter & 255) == 0) {
@@ -181,75 +391,35 @@ int main() {
         int mv = rndInt(100);
         int a = 1 + rndInt(N);
         int x = ord[a];
-        // choose a target position within x's feasible range
-        int lo = max(Lw[x], 1), hi = min(Rw[x], N);
-        if (mv < 50) {
-            // ----- insert x from a to b -----
-            int pl = max(lo, maxPredPos(x) + 1), ph = min(hi, minSuccPos(x) - 1);
-            if (ph <= pl) continue;
+        if (mv < PTGT) {
+            // targeted: bring a good successor y right after x (or x right before y)
+            int y = (rndInt(2) ? candS[x][rndInt(K)] : -candP[x][rndInt(K)]);
+            if (y > 0) {  // y after x
+                int py = pos[y];
+                int r = rndInt(3);
+                if (r == 0) { if (py > a) tryInsert(py, a + 1); else tryInsert(py, a); }
+                else if (r == 1) { if (a < py) tryInsert(a, py - 1); else tryInsert(a, py); }
+                else { if (a + 1 <= N && py != a + 1) trySwap(py, a + 1); }
+            } else {      // y before x
+                y = -y; int py = pos[y];
+                int r = rndInt(2);
+                if (r == 0) { if (py > a) tryInsert(py, a); else tryInsert(py, a - 1); }
+                else { if (a < py) tryInsert(a, py); else tryInsert(a, py + 1); }
+            }
+        } else if (mv < PTGT + PBLK) {
+            int lx = 1 + rndInt(BLX);
+            int ly = (rndInt(8) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
+            tryBlock(a, a + lx - 1, a + lx - 1 + ly);
+        } else if (mv < PTGT + PBLK + PINS) {
             int b;
-            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
-            else b = pl + rndInt(ph - pl + 1);
-            if (b < pl || b > ph || b == a) continue;
-            double dG = 0, dE = 0; ll dC;
-            auto E2 = [&](int i, int j, double sgn) { if (i && j) { dG += sgn * Sg(i, j); dE += sgn * Rk(i, j); } };
-            if (a < b) {
-                bool ok = true;
-                for (int p = a + 1; p <= b; p++) if (p - 1 < Lw[ord[p]]) { ok = false; break; }
-                if (!ok) continue;
-                int pa = a > 1 ? ord[a - 1] : 0, na = ord[a + 1], nb = b < N ? ord[b + 1] : 0, ob = ord[b];
-                E2(pa, x, -1); E2(x, na, -1); E2(ob, nb, -1);
-                E2(pa, na, +1); E2(ob, x, +1); E2(x, nb, +1);
-                dC = -O[x] * (PP[b] - PP[a]) + PIN[x] * (T[b + 1] - T[a + 1]);
-            } else {
-                bool ok = true;
-                for (int p = b; p <= a - 1; p++) if (p + 1 > Rw[ord[p]]) { ok = false; break; }
-                if (!ok) continue;
-                int pb = b > 1 ? ord[b - 1] : 0, ob = ord[b], pa = ord[a - 1], na = a < N ? ord[a + 1] : 0;
-                E2(pb, ob, -1); E2(pa, x, -1); E2(x, na, -1);
-                E2(pb, x, +1); E2(x, ob, +1); E2(pa, na, +1);
-                dC = O[x] * (PP[a - 1] - PP[b - 1]) + PIN[x] * (T[b] - T[a]);
-            }
-            double nF = objective(curG + dG, curE + dE, curCost + dC);
-            double diff = nF - curF;
-            if (diff >= 0 || rnd01() < exp(diff / temp)) {
-                if (a < b) { for (int p = a; p < b; p++) ord[p] = ord[p + 1]; ord[b] = x; rebuild(a, b); }
-                else { for (int p = a; p > b; p--) ord[p] = ord[p - 1]; ord[b] = x; rebuild(b, a); }
-                curG += dG; curE += dE; curCost += dC; curF = nF;
-                if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; }
-            }
+            if (rndInt(2)) { int w = 1 + rndInt(WIN); b = a + (rndInt(2) ? w : -w); }
+            else b = Lw[x] + rndInt(Rw[x] - Lw[x] + 1);
+            tryInsert(a, b);
         } else {
-            // ----- swap positions a and b -----
             int b;
-            if (rndInt(2)) { int w = 1 + rndInt(8); b = a + (rndInt(2) ? w : -w); }
-            else b = lo + rndInt(hi - lo + 1);
-            if (b < 1 || b > N || b == a) continue;
-            int i = min(a, b), j = max(a, b);
-            int xi = ord[i], yj = ord[j];
-            // xi moves to j, yj moves to i
-            if (j < Lw[xi] || j > Rw[xi] || i < Lw[yj] || i > Rw[yj]) continue;
-            if (minSuccPos(xi) <= j) continue;
-            if (maxPredPos(yj) >= i) continue;
-            double dG = 0, dE = 0;
-            auto E2 = [&](int u, int v, double sgn) { if (u && v) { dG += sgn * Sg(u, v); dE += sgn * Rk(u, v); } };
-            int pi = i > 1 ? ord[i - 1] : 0, nj = j < N ? ord[j + 1] : 0;
-            if (j == i + 1) {
-                E2(pi, xi, -1); E2(xi, yj, -1); E2(yj, nj, -1);
-                E2(pi, yj, +1); E2(yj, xi, +1); E2(xi, nj, +1);
-            } else {
-                int ni = ord[i + 1], pj = ord[j - 1];
-                E2(pi, xi, -1); E2(xi, ni, -1); E2(pj, yj, -1); E2(yj, nj, -1);
-                E2(pi, yj, +1); E2(yj, ni, +1); E2(pj, xi, +1); E2(xi, nj, +1);
-            }
-            ll dC = (PIN[yj] - PIN[xi]) * T[i] + PIN[xi] * (T[j] - O[xi] + O[yj]) - PIN[yj] * T[j]
-                    + (O[yj] - O[xi]) * (PP[j - 1] - PP[i]);
-            double nF = objective(curG + dG, curE + dE, curCost + dC);
-            double diff = nF - curF;
-            if (diff >= 0 || rnd01() < exp(diff / temp)) {
-                ord[i] = yj; ord[j] = xi; rebuild(i, j);
-                curG += dG; curE += dE; curCost += dC; curF = nF;
-                if (curCost <= B && curF > bestF) { bestF = curF; bestOrd = ord; }
-            }
+            if (rndInt(2)) { int w = 1 + rndInt(WIN); b = a + (rndInt(2) ? w : -w); }
+            else b = Lw[x] + rndInt(Rw[x] - Lw[x] + 1);
+            trySwap(a, b);
         }
     }
     if (bestF < -1e17) bestOrd = ord;  // never found budget-feasible state: output current

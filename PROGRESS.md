@@ -9,6 +9,10 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 ## Local results (42 generated tests, `./run.sh <file>`)
 | Version | Local total | Invalid | Notes |
 |---|---|---|---|
-| v1 | 1866.63 | 0 | EDF construction + SA (insert/swap), 4.3s. Official examples match. |
+| v1 | 1866.63 (42 tests) / 2110.88 (48 tests) | 0 | EDF construction + SA (insert/swap), 4.3s. Official examples match. |
+| v2 (sol2) | 2122.27 (48) | 0 | + targeted candidate-list moves (best successor/predecessor), block swaps |
+| v2 (sol3) | 2124.06 (48) | 0 | + greedy path construction with EDF feasibility look-ahead |
 
-**BEST.cpp = v1** (submit only if a newer BEST beats the last submitted one)
+Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
+
+**BEST.cpp = v2** (`submit/v2_submit.cpp`, TL 4.3s; +13 vs v1 locally) (submit only if a newer BEST beats the last submitted one)
