@@ -21,7 +21,7 @@ typedef long long ll;
 #define PBLK 20
 #endif
 #ifndef BLX
-#define BLX 4
+#define BLX 20
 #endif
 #ifndef BLY
 #define BLY 20
@@ -57,7 +57,7 @@ typedef long long ll;
 #define QTEMP 0.05
 #endif
 #ifndef WIN
-#define WIN 8
+#define WIN 20
 #endif
 static const double TIME_LIMIT = TL;  // seconds of total wall time
 static chrono::steady_clock::time_point T_START;
