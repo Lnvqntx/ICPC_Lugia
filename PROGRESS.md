@@ -25,7 +25,7 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 | v8 (sol7, longer moves) | **2131.33 avg of 3 seeds at 4.3s** | 0 | Block-swap length 4 -> 20, local insert/swap window 8 -> 20. Beats v7 on all 3 seeds (+2.1). Fresh tests 1058.39 (v7 1057.33). Hidden-path tests 237.85 (at/above hidden 237.66). |
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
-Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase — all within noise or worse.
+Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase, far-jump frequency 3/20, reheating cycles 2/3 (sol9), segment length 15, block length 40 — all within noise or worse.
 
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.

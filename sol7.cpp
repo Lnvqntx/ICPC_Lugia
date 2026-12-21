@@ -56,6 +56,9 @@ typedef long long ll;
 #ifndef QTEMP
 #define QTEMP 0.05
 #endif
+#ifndef FARP
+#define FARP 8
+#endif
 #ifndef WIN
 #define WIN 20
 #endif
@@ -451,7 +454,7 @@ int main() {
             }
         } else if (mv < PTGT + PBLK) {
             int lx = 1 + rndInt(BLX);
-            int ly = (rndInt(8) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
+            int ly = (rndInt(FARP) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
             tryBlock(a, a + lx - 1, a + lx - 1 + ly);
         } else if (mv < PTGT + PBLK + PINS) {
             int b;
