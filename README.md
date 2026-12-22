@@ -2,7 +2,7 @@
 
 **Problem A: Multi-Agent Collaboration Routing** · Codeforces contest 2291 · solo entry as team *Lugia*
 
-**Final result: 888.566 points · rank 3502** (first submission: 867.097)
+**Final result: 888.566 points · rank 3502/7341** (first submission: 867.097)
 
 ---
 
