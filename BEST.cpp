@@ -30,7 +30,7 @@ typedef long long ll;
 #define PTGT 50
 #endif
 #ifndef KCAND
-#define KCAND 8
+#define KCAND 12
 #endif
 #ifndef GREEDY
 #define GREEDY 1
@@ -55,6 +55,9 @@ typedef long long ll;
 #endif
 #ifndef QTEMP
 #define QTEMP 0.05
+#endif
+#ifndef FARP
+#define FARP 8
 #endif
 #ifndef WIN
 #define WIN 20
@@ -451,7 +454,7 @@ int main() {
             }
         } else if (mv < PTGT + PBLK) {
             int lx = 1 + rndInt(BLX);
-            int ly = (rndInt(8) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
+            int ly = (rndInt(FARP) == 0) ? 1 + rndInt(N) : 1 + rndInt(BLY);
             tryBlock(a, a + lx - 1, a + lx - 1 + ly);
         } else if (mv < PTGT + PBLK + PINS) {
             int b;

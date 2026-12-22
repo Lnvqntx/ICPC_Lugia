@@ -30,7 +30,7 @@ typedef long long ll;
 #define PTGT 50
 #endif
 #ifndef KCAND
-#define KCAND 8
+#define KCAND 12
 #endif
 #ifndef GREEDY
 #define GREEDY 1
