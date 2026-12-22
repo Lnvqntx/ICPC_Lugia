@@ -33,6 +33,7 @@ Robustness: v9 run with 5 different seeds on all 48 tests: 0 invalid every time,
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
 Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase, far-jump frequency 3/20, reheating cycles 2/3 (sol9), segment length 15, block length 40, candidate list 16, move mix 40/20/25 on v9, second-block length 30, end temperature 0.006/0.011 on v9 — all within noise or worse. v9 settings look like a local optimum.
+Morning diagnostics (why is CF 27 pts below the leaders?): 40s runs only +0.3-1%; running at 1.4s only -0.33%; 5-seed spread per test <= 1.2%; exact optimum found on cost-only instances; hidden paths recovered on dense-constraint and typed-agent tests. Beam-search start (sol11): better start on unconstrained tests but no gain after SA, dies on constrained ones (rejected). Conclusion: the remaining gap comes from a structure of the real tests that my generators don't reproduce; needs CF per-test feedback.
 
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
