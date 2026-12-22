@@ -52,6 +52,14 @@ def main():
             if i != j:
                 S[i][j] = round(random.uniform(60, 100), 1)
 
+    if fam == "riskneedle":
+        for i in range(1, n + 1):
+            for j in range(1, n + 1):
+                if i != j:
+                    S[i][j] = round(random.uniform(0, 100), 1)
+                    R[i][j] = round(random.uniform(0.85, 1.0), 3)
+        for k in range(n - 1):
+            R[P[k]][P[k + 1]] = round(random.uniform(0, 0.03), 3)
     if fam.startswith("needle"):
         # hidden feasible path P carries high gain / low risk; everything else is worse
         for i in range(1, n + 1):

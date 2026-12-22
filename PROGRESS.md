@@ -29,6 +29,8 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 
 | v10 (v9 + CPU-time limit) | same as v9 locally | 0 | Stops on 4.3 s of CPU time (what Codeforces measures) with a hard 4.7 s wall-clock cap, instead of 4.3 s wall. Gains search time only on a busy judge (e.g. test #11 got just 2.1 s CPU). Windows build checked with MinGW (caught and fixed a windows.h compile error). Under 2x CPU contention: wall stops at 4.65 s, output valid. Note: local machine speed drifted this morning (v9 2132.57 -> 2130.43), so compare versions only when run at the same time. |
 
+| v11 (v10 + diversified starts/partners) | equal to v10 on main suite (2130.80 vs 2130.78, same-time run) | 0 | Greedy restarts use random gain/risk weights (0.3 s); partner lists = union of balanced, gain-heavy and risk-heavy top partners. New "risk needle" family (hidden zero-risk path, random gain): v10 missed 30-50 hidden edges (-1.4%), v11 recovers them exactly (+1.5 on 3 tests). Typed tests +0.1, other hidden-path sets equal. All edge cases valid, Windows build OK. |
+
 Robustness: v9 run with 5 different seeds on all 48 tests: 0 invalid every time, max 4.26s (totals 2130.3-2132.7).
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
@@ -40,9 +42,9 @@ Tuning tried with no gain beyond noise (±1): start/end temperature, candidate l
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v10** (`submit/v10_submit.cpp`: v9 search + CPU-time limit) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v11** (`submit/v11_submit.cpp`: v10 + diversified greedy starts and partner lists) (submit only if a newer BEST beats the last submitted one)
 
 ## Morning: how to submit
-1. Open `submit/v10_submit.cpp` (same as `BEST.cpp`).
+1. Open `submit/v11_submit.cpp` (same as `BEST.cpp`).
 2. Codeforces -> Problem A -> Language **GNU G++20 13.2 (64 bit, winlibs)** -> choose the file -> Submit.
 3. It replaces v1 (867.097) only if its result is positive, which it always should be. Compare its preliminary score with 867.097.
