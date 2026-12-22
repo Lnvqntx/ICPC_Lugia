@@ -27,7 +27,7 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 | v9 (sol7, KCAND 12) | **2132.52 avg of 3 seeds at 4.3s** | 0 | Candidate list 8 -> 12 best partners per agent. Beats v8 on all 3 seeds (+1.2). Fresh 1058.91 (v8 1058.39). Hidden-path 237.93. |
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
-Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase, far-jump frequency 3/20, reheating cycles 2/3 (sol9), segment length 15, block length 40 — all within noise or worse.
+Rejected after testing: precedence-aware insert targets (sol8), move-mix changes, final quench phase, far-jump frequency 3/20, reheating cycles 2/3 (sol9), segment length 15, block length 40, candidate list 16, move mix 40/20/25 on v9, second-block length 30, end temperature 0.006/0.011 on v9 — all within noise or worse. v9 settings look like a local optimum.
 
 Edge-case stress tests (tests_edge: N=1, N=2, forced chain, fixed positions, budget = exact minimum, all zeros, star precedence, width-1 windows): all valid, max 4.26s.
 Tuning tried with no gain beyond noise (±1): start/end temperature, candidate list size 4/16, move mixes, segment length 12, O3 pragma.
