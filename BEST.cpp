@@ -41,15 +41,6 @@ typedef long long ll;
 #ifndef KCAND
 #define KCAND 12
 #endif
-#ifndef CW
-#define CW 3.0
-#endif
-#ifndef WMIX
-#define WMIX 3
-#endif
-#ifndef WSPAN
-#define WSPAN 1.2
-#endif
 #ifndef GREEDY
 #define GREEDY 1
 #endif
@@ -63,7 +54,7 @@ typedef long long ll;
 #define BLT 6
 #endif
 #ifndef GREEDY_T
-#define GREEDY_T 0.3
+#define GREEDY_T 0.1
 #endif
 #ifndef NOISEA
 #define NOISEA 0.0005
@@ -242,8 +233,7 @@ int main() {
     {
         // ---- greedy construction with EDF feasibility look-ahead ----
         double scale = Qsum + 50.0 * (N - 1); if (scale < 1) scale = 1;
-        double wS = 1.0, wR = 1.0;
-        auto edgeVal = [&](int i, int j) { return wS * Sg(i, j) / scale - wR * 0.002 * Rk(i, j); };
+        auto edgeVal = [&](int i, int j) { return Sg(i, j) / scale - 0.002 * Rk(i, j); };
         vector<int> dS(N + 1), d2(N + 1);
         vector<char> placedS(N + 1), placed2(N + 1);
         vector<vector<int>> bucket(N + 2);
@@ -299,11 +289,6 @@ int main() {
         vector<int> res;
         double bestStartF = saveF; vector<int> bestStart = ord;
         for (int rep = 0; rep < GREEDY_REPS && elapsed() < GREEDY_T; rep++) {
-            if (rep == 0) { wS = 1.0; wR = 1.0; }
-            else if (rep % WMIX == 0) { wS = 1.0; wR = 1.0; }
-            else { wS = exp((rnd01() * 2 - 1) * WSPAN); wR = exp((rnd01() * 2 - 1) * WSPAN); }
-            // bestIn depends on weights; recompute cheaply only for the first-position rule
-            for (int i = 1; i <= N; i++) { double b = -1e18; for (int j = 1; j <= N; j++) if (j != i) b = max(b, edgeVal(j, i)); bestIn[i] = b; }
             if (!build(rep == 0 ? 0.0 : 1.0, res)) continue;
             ord = res; fullEval();
             // validate windows/precedence of the constructed order
@@ -434,30 +419,21 @@ int main() {
         return true;
     };
 
-    // candidate lists: union of best partners under balanced, gain-heavy and risk-heavy weights
-    const int K0 = min(N - 1, KCAND);
+    // candidate lists: best successors / predecessors by linearized edge value
+    const int K = min(N - 1, KCAND);
     vector<vector<int>> candS(N + 1), candP(N + 1);
     {
         double scale = Qsum + 50.0 * (N - 1); if (scale < 1) scale = 1;
-        const double ws[3] = {1.0, CW, 1.0}, wr[3] = {1.0, 1.0, CW};
-        const int take[3] = {K0, max(1, K0 / 3), max(1, K0 / 3)};
         vector<pair<double,int>> v; v.reserve(N);
-        vector<int> mark(N + 1, 0); int stamp = 0;
         for (int i = 1; i <= N; i++) {
-            for (int dir = 0; dir < 2; dir++) {
-                vector<int>& out = dir == 0 ? candS[i] : candP[i];
-                stamp++;
-                for (int t = 0; t < 3; t++) {
-                    v.clear();
-                    for (int j = 1; j <= N; j++) if (j != i) {
-                        double sg = dir == 0 ? Sg(i, j) : Sg(j, i), rk = dir == 0 ? Rk(i, j) : Rk(j, i);
-                        v.push_back({-(ws[t] * sg / scale - wr[t] * 0.002 * rk), j});
-                    }
-                    int kk = min((int)v.size(), take[t]);
-                    partial_sort(v.begin(), v.begin() + kk, v.end());
-                    for (int q = 0; q < kk; q++) { int j = v[q].second; if (mark[j] != stamp) { mark[j] = stamp; out.push_back(j); } }
-                }
-            }
+            v.clear();
+            for (int j = 1; j <= N; j++) if (j != i) v.push_back({-(Sg(i, j) / scale - 0.002 * Rk(i, j)), j});
+            partial_sort(v.begin(), v.begin() + K, v.end());
+            for (int k = 0; k < K; k++) candS[i].push_back(v[k].second);
+            v.clear();
+            for (int j = 1; j <= N; j++) if (j != i) v.push_back({-(Sg(j, i) / scale - 0.002 * Rk(j, i)), j});
+            partial_sort(v.begin(), v.begin() + K, v.end());
+            for (int k = 0; k < K; k++) candP[i].push_back(v[k].second);
         }
     }
 
@@ -481,7 +457,7 @@ int main() {
         int x = ord[a];
         if (mv < PTGT) {
             // targeted: bring a good successor y right after x (or x right before y)
-            int y = (rndInt(2) ? candS[x][rndInt((int)candS[x].size())] : -candP[x][rndInt((int)candP[x].size())]);
+            int y = (rndInt(2) ? candS[x][rndInt(K)] : -candP[x][rndInt(K)]);
             if (y > 0) {  // y after x
                 int py = pos[y];
                 int r = rndInt(TGTR);

@@ -6,6 +6,8 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 |---|---|---|
 | v1 | 867.097 | Submitted 00:51 IST. Max time 4234 ms (limit 5000). Leader ~915.4 |
 | v9 | **888.212** | Submitted ~07:57 IST. +21.1 vs v1; better on 23/25 tests. Test #11 used only 2093 ms CPU (busy judge). |
+| v11 | 887.331 | Submitted ~15:40 IST, judged ~16:10. Lower than v9: the extra 0.3 s of diversified starts cost search time and the real tests evidently have little hidden low-risk-path structure. |
+| **v10 (final)** | **888.566** | Submitted 16:27 IST (~3 min before the end) to replace v11. Final standing: **rank 3502**. |
 
 ## Local results (42 generated tests, `./run.sh <file>`)
 | Version | Local total | Invalid | Notes |
@@ -44,9 +46,14 @@ Tuning tried with no gain beyond noise (±1): start/end temperature, candidate l
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v11** (`submit/v11_submit.cpp`: v10 + diversified greedy starts and partner lists) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v10** (`submit/v10_submit.cpp`), the final submission: 888.566, rank 3502 (submit only if a newer BEST beats the last submitted one)
 
-## Morning: how to submit
+## (Archived) Morning: how to submit
 1. Open `submit/v11_submit.cpp` (same as `BEST.cpp`).
 2. Codeforces -> Problem A -> Language **GNU G++20 13.2 (64 bit, winlibs)** -> choose the file -> Submit.
 3. It replaces v1 (867.097) only if its result is positive, which it always should be. Compare its preliminary score with 867.097.
+
+## Final result and lessons
+- Final: **888.566 (rank 3502)**, up from 867.097 with v1. Leaders ~915.4; a tight crowd of thousands sits at ~888.
+- The 888 vs 915 split looks like a structural idea the top group found; local tuning could not close it.
+- Lessons: the contest ran from Dec 8 but work started the night before the end. Start early, submit often (each submission gives per-test scores, the best signal about the real tests), and keep the safest version as the last submission.
