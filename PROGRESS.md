@@ -5,6 +5,7 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 | Version | CF preliminary (25 tests) | Notes |
 |---|---|---|
 | v1 | 867.097 | Submitted 00:51 IST. Max time 4234 ms (limit 5000). Leader ~915.4 |
+| v9 | **888.212** | Submitted ~07:57 IST. +21.1 vs v1; better on 23/25 tests. Test #11 used only 2093 ms CPU (busy judge). |
 
 ## Local results (42 generated tests, `./run.sh <file>`)
 | Version | Local total | Invalid | Notes |
@@ -26,6 +27,8 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 
 | v9 (sol7, KCAND 12) | **2132.52 avg of 3 seeds at 4.3s** | 0 | Candidate list 8 -> 12 best partners per agent. Beats v8 on all 3 seeds (+1.2). Fresh 1058.91 (v8 1058.39). Hidden-path 237.93. |
 
+| v10 (v9 + CPU-time limit) | same as v9 locally | 0 | Stops on 4.3 s of CPU time (what Codeforces measures) with a hard 4.7 s wall-clock cap, instead of 4.3 s wall. Gains search time only on a busy judge (e.g. test #11 got just 2.1 s CPU). Windows build checked with MinGW (caught and fixed a windows.h compile error). Under 2x CPU contention: wall stops at 4.65 s, output valid. Note: local machine speed drifted this morning (v9 2132.57 -> 2130.43), so compare versions only when run at the same time. |
+
 Robustness: v9 run with 5 different seeds on all 48 tests: 0 invalid every time, max 4.26s (totals 2130.3-2132.7).
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
@@ -36,9 +39,9 @@ Tuning tried with no gain beyond noise (±1): start/end temperature, candidate l
 
 Note: tests t43-t48 = new "hidden path" family (high gain / low risk path hidden under constraints). v1 lost ~5 pts at N=500 there; v2 is within ~0.3.
 
-**BEST.cpp = v9** (`submit/v9_submit.cpp`, TL 4.3s; about +21.6 vs v1 on the main suite; +11.0 vs v1 on 24 fresh tests) (submit only if a newer BEST beats the last submitted one)
+**BEST.cpp = v10** (`submit/v10_submit.cpp`: v9 search + CPU-time limit) (submit only if a newer BEST beats the last submitted one)
 
 ## Morning: how to submit
-1. Open `submit/v9_submit.cpp` (same as `BEST.cpp`).
+1. Open `submit/v10_submit.cpp` (same as `BEST.cpp`).
 2. Codeforces -> Problem A -> Language **GNU G++20 13.2 (64 bit, winlibs)** -> choose the file -> Submit.
 3. It replaces v1 (867.097) only if its result is positive, which it always should be. Compare its preliminary score with 867.097.

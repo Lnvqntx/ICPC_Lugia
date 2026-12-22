@@ -1,3 +1,12 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <time.h>
+#endif
 // ICPC 2026 Online Challenge 2 - Problem A: Multi-Agent Collaboration Routing
 // Approach: feasible EDF construction (with propagated windows) + simulated annealing
 // on F = ln(Q+G) - Cost/B - 0.002*E, with a budget penalty while infeasible.
@@ -63,9 +72,29 @@ typedef long long ll;
 #define WIN 20
 #endif
 static const double TIME_LIMIT = TL;  // seconds of total wall time
+#ifndef TLW
+#define TLW 4.7   // hard wall-clock cap (seconds)
+#endif
 static chrono::steady_clock::time_point T_START;
+static double CPU_START = 0;
+static inline double cpuNow() {
+#ifdef _WIN32
+    FILETIME c, e, k, u;
+    GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
+    ULARGE_INTEGER kk, uu; kk.LowPart = k.dwLowDateTime; kk.HighPart = k.dwHighDateTime;
+    uu.LowPart = u.dwLowDateTime; uu.HighPart = u.dwHighDateTime;
+    return (double)(kk.QuadPart + uu.QuadPart) * 1e-7;
+#else
+    timespec ts; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+#endif
+}
+// "elapsed" in units of the CPU budget: reaches TIME_LIMIT when either CPU time hits TIME_LIMIT
+// or wall time hits TLW, whichever comes first.
 static inline double elapsed() {
-    return chrono::duration<double>(chrono::steady_clock::now() - T_START).count();
+    double wall = chrono::duration<double>(chrono::steady_clock::now() - T_START).count();
+    double cpu = cpuNow() - CPU_START;
+    return max(cpu, wall * (TIME_LIMIT / TLW));
 }
 
 // ---------- fast input ----------
@@ -151,7 +180,7 @@ static inline int maxPredPos(int x) { int m = 0; for (int u : preds[x]) m = max(
 static inline int minSuccPos(int x) { int m = N + 1; for (int v : succs[x]) m = min(m, pos[v]); return m; }
 
 int main() {
-    T_START = chrono::steady_clock::now();
+    T_START = chrono::steady_clock::now(); CPU_START = cpuNow();
     readAll();
     N = (int)readInt(); L0 = readInt(); B = readInt();
     Qv.assign(N + 1, 0); O.assign(N + 1, 0); PIN.assign(N + 1, 0); POUT.assign(N + 1, 0);
@@ -409,7 +438,7 @@ int main() {
     }
 
     if (N >= 2) while (true) {
-        if ((iter & 255) == 0) {
+        if ((iter & 2047) == 0) {
             double t = elapsed();
             if (t > tEnd) break;
             double pr = (t - tStart) / (tEnd - tStart);

@@ -64,7 +64,7 @@ def main():
             R[P[k]][P[k + 1]] = round(random.uniform(0, 0.05), 3)
     # precedence edges consistent with P
     posP = {a: k for k, a in enumerate(P)}
-    target_m = {"dense": 5000, "free": random.randint(0, 5), "tight": random.randint(0, n)}.get(
+    target_m = {"dense": 5000, "needle_dense": 5000, "free": random.randint(0, 5), "tight": random.randint(0, n)}.get(
         fam, random.randint(0, min(5000, 3 * n)))
     target_m = min(target_m, n * (n - 1) // 2)
     edges = set()
@@ -72,7 +72,7 @@ def main():
     while len(edges) < target_m and tries < target_m * 20:
         tries += 1
         i = random.randint(0, n - 1)
-        span = random.randint(1, max(1, n // (4 if fam == "dense" else 2)))
+        span = random.randint(1, max(1, n // (4 if fam in ("dense", "needle_dense") else 2)))
         j = min(n - 1, i + span)
         if i == j:
             continue
@@ -87,7 +87,7 @@ def main():
         if fam == "free" or random.random() < 0.3:
             l, r = 1, n
         else:
-            w = random.randint(0, max(1, n // (10 if fam == "dense" else 3)))
+            w = random.randint(0, max(1, n // (10 if fam in ("dense", "needle_dense") else 3)))
             l, r = max(1, p - random.randint(0, w)), min(n, p + random.randint(0, w))
         lr.append((l, r))
 
