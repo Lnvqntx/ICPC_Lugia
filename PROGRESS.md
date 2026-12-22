@@ -31,6 +31,8 @@ Contest ends ~16:28 IST, Dec 22. Only the LAST positive submission counts.
 
 | v11 (v10 + diversified starts/partners) | equal to v10 on main suite (2130.80 vs 2130.78, same-time run) | 0 | Greedy restarts use random gain/risk weights (0.3 s); partner lists = union of balanced, gain-heavy and risk-heavy top partners. New "risk needle" family (hidden zero-risk path, random gain): v10 missed 30-50 hidden edges (-1.4%), v11 recovers them exactly (+1.5 on 3 tests). Typed tests +0.1, other hidden-path sets equal. All edge cases valid, Windows build OK. |
 
+Same-time check at 12:40: v11 vs v9 on main suite, 2 seeds: 2130.74 vs 2130.96 and 2129.69 vs 2130.71 (v11 about -0.6 on average, near noise level); v11 is +1.5 on hidden low-risk-path tests. Cheaper restarts (0.15 s, sol17) lose the r2 fix -> rejected.
+
 Robustness: v9 run with 5 different seeds on all 48 tests: 0 invalid every time, max 4.26s (totals 2130.3-2132.7).
 
 **Fresh-test check (24 new tests, never used for tuning, tests_fresh/):** v7 1057.33 vs v1 1047.92 (+9.4, all 24 valid). Better on 7 of 8 families; dense equal (-0.08 total).
