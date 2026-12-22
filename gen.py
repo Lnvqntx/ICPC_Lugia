@@ -62,6 +62,10 @@ def main():
         for k in range(n - 1):
             S[P[k]][P[k + 1]] = round(random.uniform(90, 100), 1)
             R[P[k]][P[k + 1]] = round(random.uniform(0, 0.05), 3)
+    if "sym" in sys.argv[5:] if len(sys.argv) > 5 else False:
+        for i in range(1, n + 1):
+            for j in range(i + 1, n + 1):
+                S[j][i] = S[i][j]; R[j][i] = R[i][j]
     # precedence edges consistent with P
     posP = {a: k for k, a in enumerate(P)}
     target_m = {"dense": 5000, "needle_dense": 5000, "free": random.randint(0, 5), "tight": random.randint(0, n)}.get(
